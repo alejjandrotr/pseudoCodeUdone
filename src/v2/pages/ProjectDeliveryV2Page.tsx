@@ -125,9 +125,11 @@ export const ProjectDeliveryV2Page: React.FC = () => {
           setCurrentStudent(session.student);
           setSelectedCedulas([session.student.cedula]);
           setIsDemoMode(false);
+        } else {
+          navigate('/v2');
         }
       } catch {
-        setIsDemoMode(true);
+        navigate('/v2');
       }
     };
     loadSession();

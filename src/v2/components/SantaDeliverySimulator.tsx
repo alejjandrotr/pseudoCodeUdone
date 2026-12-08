@@ -92,37 +92,7 @@ const ProfessorAvatar: React.FC<{ imageSrc?: string }> = ({ imageSrc }) => {
       className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-[3px] border-[#141b2d] shadow-[3px_3px_0px_#141b2d] bg-[#78d9b5] overflow-hidden shrink-0 flex items-end justify-center"
       aria-label="Profesor Farnsworth"
     >
-      <svg viewBox="0 0 100 100" className="w-full h-full">
-        {/* Bata blanca de laboratorio */}
-        <path
-          d="M 16 102 Q 24 72 50 72 Q 76 72 84 102 Z"
-          fill="#ffffff"
-          stroke="#141b2d"
-          strokeWidth="3.5"
-        />
-        <path d="M 43 74 L 50 92 L 57 74" fill="#d8fbec" stroke="#141b2d" strokeWidth="2.5" />
-        {/* Cuello */}
-        <rect x="42" y="60" width="16" height="16" rx="6" fill="#ffd9b3" stroke="#141b2d" strokeWidth="3" />
-        {/* Mechones de pelo blanco a los lados */}
-        <path d="M 22 44 Q 10 38 15 30 Q 19 35 24 34 Z" fill="#f8fafc" stroke="#141b2d" strokeWidth="2.8" />
-        <path d="M 78 44 Q 90 38 85 30 Q 81 35 76 34 Z" fill="#f8fafc" stroke="#141b2d" strokeWidth="2.8" />
-        {/* Cabeza calva redondeada */}
-        <ellipse cx="50" cy="40" rx="25" ry="26" fill="#ffd9b3" stroke="#141b2d" strokeWidth="3.5" />
-        {/* Brillo en la calva */}
-        <ellipse cx="42" cy="23" rx="6" ry="3" fill="#ffffff" opacity="0.65" transform="rotate(-15 42 23)" />
-        {/* Lentes súper gruesos icónicos */}
-        <circle cx="38" cy="42" r="12" fill="#e0f7fa" stroke="#141b2d" strokeWidth="3.5" />
-        <circle cx="62" cy="42" r="12" fill="#e0f7fa" stroke="#141b2d" strokeWidth="3.5" />
-        <line x1="50" y1="42" x2="50" y2="42" stroke="#141b2d" strokeWidth="4" />
-        {/* Reflejos y pupilas */}
-        <circle cx="39" cy="42" r="2.8" fill="#141b2d" />
-        <circle cx="63" cy="42" r="2.8" fill="#141b2d" />
-        <path d="M 32 36 Q 35 33 39 34" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
-        <path d="M 56 36 Q 59 33 63 34" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
-        {/* Nariz y boca expresiva hablando */}
-        <path d="M 48 48 Q 52 54 47 55" fill="none" stroke="#141b2d" strokeWidth="2.5" strokeLinecap="round" />
-        <ellipse cx="51" cy="60" rx="5.5" ry="3.5" fill="#e5383b" stroke="#141b2d" strokeWidth="2.5" />
-      </svg>
+      <Sparkles className="w-8 h-8 text-[#141b2d] m-auto" />
     </motion.div>
   );
 };

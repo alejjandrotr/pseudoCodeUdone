@@ -122,17 +122,13 @@ export const DashboardV2Page: React.FC = () => {
           });
           setProjects(mergedProjects);
         } else {
-          // Modo sin login: muestra datos de demostración
-          setStudent(STUDENTS_V2[0]);
-          setIsDemoMode(true);
-          setExams(DEMO_EXAMS_V2);
-          setProjects(DEMO_PROJECTS_V2);
+          // Sin sesión: volver al login
+          navigate('/v2');
+          return;
         }
       } catch {
-        setStudent(STUDENTS_V2[0]);
-        setIsDemoMode(true);
-        setExams(DEMO_EXAMS_V2);
-        setProjects(DEMO_PROJECTS_V2);
+        navigate('/v2');
+        return;
       } finally {
         setLoading(false);
       }

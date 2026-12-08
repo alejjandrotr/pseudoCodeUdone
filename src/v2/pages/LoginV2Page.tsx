@@ -425,17 +425,6 @@ export const LoginV2Page: React.FC = () => {
                 : '¡Despegar al Portal!'}
             </button>
           </form>
-
-          {/* Acceso temporal sin login */}
-          <div className="mt-5 pt-4 border-t-2 border-dashed border-[#141b2d]/20">
-            <button
-              type="button"
-              onClick={() => navigate('/v2/dashboard')}
-              className="futurama-btn w-full py-2.5 px-4 rounded-xl bg-[#9b5de5] hover:bg-[#ab72ee] text-white text-xs font-extrabold tracking-wide uppercase cursor-pointer"
-            >
-              Entrar al Dashboard sin login (Vista previa) →
-            </button>
-          </div>
         </div>
       </motion.div>
 
