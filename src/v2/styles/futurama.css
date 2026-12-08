@@ -1,0 +1,88 @@
+/* ============================================================
+   FUTURAMA V2 — Cel-Shaded / Retro-Cartoon Design System
+   Aislado exclusivamente para /v2 (no afecta a V1)
+   ============================================================ */
+
+.futurama-root {
+  font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+  color: #141b2d;
+}
+
+.futurama-display {
+  font-family: 'Bungee', 'Fredoka', sans-serif;
+  letter-spacing: 0.03em;
+}
+
+.futurama-mono {
+  font-family: 'Space Mono', monospace;
+}
+
+/* Título estilo logo oficial de Futurama: amarillo vibrante con contorno y sombra roja/negra */
+.futurama-logo-text {
+  font-family: 'Bungee', sans-serif;
+  color: #ffde00;
+  -webkit-text-stroke: 2px #141b2d;
+  text-shadow:
+    3px 3px 0px #d92323,
+    5px 5px 0px #141b2d;
+}
+
+/* Tarjeta estilo dibujo animado (cel-shading: borde negro grueso + sombra sólida) */
+.futurama-card {
+  background-color: #fffdf5;
+  border: 3px solid #141b2d;
+  box-shadow: 6px 6px 0px #141b2d;
+  border-radius: 1.5rem;
+}
+
+.futurama-card-sm {
+  background-color: #fffdf5;
+  border: 3px solid #141b2d;
+  box-shadow: 4px 4px 0px #141b2d;
+  border-radius: 1.25rem;
+}
+
+/* Botón cel-shaded con rebote divertido */
+.futurama-btn {
+  border: 3px solid #141b2d;
+  box-shadow: 4px 4px 0px #141b2d;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+}
+
+.futurama-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px #141b2d;
+}
+
+.futurama-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #141b2d;
+}
+
+/* Fondo cielo retro de Nueva Nueva York (Login) */
+.futurama-sky-bg {
+  background: linear-gradient(
+    180deg,
+    #2db8c4 0%,
+    #5cd6c8 45%,
+    #b7f0d8 78%,
+    #ffd166 100%
+  );
+}
+
+/* Fondo tablero diurno retro-atómico (Dashboard) */
+.futurama-board-bg {
+  background-color: #e6f8f3;
+  background-image:
+    radial-gradient(#78d9b5 1.5px, transparent 1.5px),
+    radial-gradient(#ffd166 1.2px, transparent 1.2px);
+  background-size: 36px 36px;
+  background-position: 0 0, 18px 18px;
+}
+
+/* Tubo neumático de transporte de Nueva Nueva York (barra de progreso) */
+.futurama-tube {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, #c4f0ec 50%, #9ad9d4 100%);
+  border: 3px solid #141b2d;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.8), 3px 3px 0px #141b2d;
+}
