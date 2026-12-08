@@ -26,7 +26,7 @@ const NewNewYorkSkyline: React.FC = () => (
     src="/v2/skyline-udone.png"
     alt=""
     aria-hidden="true"
-    className="pointer-events-none fixed bottom-0 left-0 right-0 w-full h-36 sm:h-52 object-cover object-bottom z-0 select-none"
+    className="pointer-events-none fixed bottom-0 left-0 w-full h-auto z-0 select-none"
   />
 );
 
