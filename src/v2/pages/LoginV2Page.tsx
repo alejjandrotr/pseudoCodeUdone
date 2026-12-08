@@ -20,71 +20,14 @@ import '../styles/futurama.css';
 
 type AuthMode = 'login' | 'register';
 
-/** Silueta caricaturesca del horizonte de Nueva Nueva York + tubo neumático */
+/** Horizonte de Nueva Nueva York + UDONE */
 const NewNewYorkSkyline: React.FC = () => (
-  <svg
-    viewBox="0 0 1440 220"
-    preserveAspectRatio="none"
-    className="pointer-events-none fixed bottom-0 left-0 right-0 w-full h-36 sm:h-48 z-0"
+  <img
+    src="/v2/skyline-udone.png"
+    alt=""
     aria-hidden="true"
-  >
-    {/* Nubes retro */}
-    <g fill="#ffffff" opacity="0.55">
-      <ellipse cx="180" cy="48" rx="70" ry="18" />
-      <ellipse cx="220" cy="38" rx="45" ry="18" />
-      <ellipse cx="1180" cy="54" rx="85" ry="20" />
-      <ellipse cx="1230" cy="42" rx="50" ry="18" />
-    </g>
-
-    {/* Edificios retro-futuristas de fondo */}
-    <g fill="#1b6b7a" stroke="#141b2d" strokeWidth="3">
-      {/* Torre izquierda */}
-      <rect x="40" y="95" width="75" height="125" rx="8" />
-      <ellipse cx="77" cy="95" rx="38" ry="22" fill="#2c8c99" />
-      <line x1="77" y1="73" x2="77" y2="42" strokeWidth="4" />
-      <circle cx="77" cy="38" r="7" fill="#ffde00" />
-
-      {/* Edificio Planet Express style */}
-      <path d="M 160 220 L 160 118 Q 225 65 290 118 L 290 220 Z" fill="#e5383b" />
-      <rect x="195" y="145" width="60" height="75" fill="#78d9b5" />
-      <circle cx="225" cy="116" r="14" fill="#ffde00" />
-
-      {/* Rascacielos curvos derecha */}
-      <rect x="1110" y="88" width="68" height="132" rx="14" fill="#8a3ffc" />
-      <circle cx="1144" cy="88" r="24" fill="#a9bacb" />
-      <rect x="1205" y="65" width="84" height="155" rx="10" fill="#247a89" />
-      <rect x="1225" y="90" width="16" height="18" fill="#ffde00" />
-      <rect x="1253" y="90" width="16" height="18" fill="#ffde00" />
-      <rect x="1225" y="122" width="16" height="18" fill="#78d9b5" />
-      <rect x="1253" y="122" width="16" height="18" fill="#ffde00" />
-
-      {/* Torre extrema derecha */}
-      <rect x="1320" y="110" width="90" height="110" rx="12" fill="#f15a24" />
-      <ellipse cx="1365" cy="110" rx="45" ry="18" fill="#ffde00" />
-    </g>
-
-    {/* Tubo neumático transparente cruzando la ciudad */}
-    <path
-      d="M -20 170 Q 360 115 720 165 T 1460 140"
-      fill="none"
-      stroke="#141b2d"
-      strokeWidth="22"
-    />
-    <path
-      d="M -20 170 Q 360 115 720 165 T 1460 140"
-      fill="none"
-      stroke="#a8f3eb"
-      strokeWidth="15"
-      opacity="0.88"
-    />
-    <path
-      d="M -20 166 Q 360 111 720 161 T 1460 136"
-      fill="none"
-      stroke="#ffffff"
-      strokeWidth="3.5"
-      opacity="0.85"
-    />
-  </svg>
+    className="pointer-events-none fixed bottom-0 left-0 right-0 w-full h-36 sm:h-52 object-cover object-bottom z-0 select-none"
+  />
 );
 
 export const LoginV2Page: React.FC = () => {
