@@ -49,6 +49,7 @@ export const STUDENTS_V2: StudentV2[] = [
   { no: 40, cedula: '33646335', apellidos: 'RODRIGUEZ RODRÍGUEZ', nombres: 'ROGER EDUARDO', seccion: '501' },
   { no: 41, cedula: '33548253', apellidos: 'ROJAS', nombres: 'CESAR', seccion: '501' },
   { no: 42, cedula: '33379762', apellidos: 'MATA', nombres: 'CHRISTIAN', seccion: '501' },
+  { no: 43, cedula: '32729089', apellidos: 'MATA VAZQUES', nombres: 'RICHARD', seccion: '90' },
   // Cuentas de profesor / pruebas
   { no: 99, cedula: '22650420', apellidos: 'MARCANO SILVA', nombres: 'ALEJANDRO LUIS', seccion: '501' },
   { no: 100, cedula: '2650420', apellidos: 'MARCANO SILVA (PRUEBA)', nombres: 'ALEJANDRO LUIS', seccion: '501' },
