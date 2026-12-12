@@ -23,6 +23,9 @@ import {
   Sparkles,
   Eye,
   X,
+  Copy,
+  Check,
+  MessageCircle,
 } from 'lucide-react';
 import { STUDENTS_V2, type StudentV2 } from '../data/studentsV2';
 import { getCurrentStudentV2 } from '../services/authV2Service';
@@ -49,6 +52,13 @@ const MAX_MEMBERS = 4;
 const MIN_TRANSCRIPT_CHARS = 40;
 const MIN_QUESTION_ANSWER_CHARS = 15;
 const RANDOM_QUESTIONS_COUNT = 4;
+
+// Cédulas autorizadas con bypass de grabación de audio (defensa oral y preguntas por WhatsApp)
+const AUDIO_BYPASS_CEDULAS = new Set<string>([
+  '33646335', // Roger Rodríguez
+  '33649753', // Josmarys Marval
+  '33006589', // Kimberly Rodríguez
+]);
 
 interface QuestionAnswerState {
   transcript: string;
@@ -107,6 +117,9 @@ export const ProjectDeliveryV2Page: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
   const [deliveryResult, setDeliveryResult] = useState<SubmitDeliveryV2Result | null>(null);
   const [farnsworthSecondLine, setFarnsworthSecondLine] = useState(false);
+  const [copiedQuestions, setCopiedQuestions] = useState(false);
+
+  const isAudioBypass = AUDIO_BYPASS_CEDULAS.has(currentStudent.cedula);
 
   // Refs compartidas para motor de reconocimiento de voz con auto-reinicio
   const recognitionRef = useRef<any>(null);
@@ -287,8 +300,11 @@ export const ProjectDeliveryV2Page: React.FC = () => {
     };
 
     recognition.onerror = (event: any) => {
-      if (event.error === 'not-allowed') {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         setError('Permiso de micrófono denegado. Habilita el micrófono en tu navegador e intenta de nuevo.');
+        stopAnyRecording();
+      } else if (event.error === 'audio-capture' || event.error === 'network') {
+        setError('No se pudo capturar audio desde el micrófono. Verifica tu dispositivo o intenta en Google Chrome.');
         stopAnyRecording();
       }
     };
@@ -427,7 +443,7 @@ export const ProjectDeliveryV2Page: React.FC = () => {
       }
     }
 
-    if (step === 3) {
+    if (step === 3 && !isAudioBypass) {
       if (isRecording) {
         stopAnyRecording();
       }
@@ -440,7 +456,7 @@ export const ProjectDeliveryV2Page: React.FC = () => {
       }
     }
 
-    if (step === 4) {
+    if (step === 4 && !isAudioBypass) {
       if (recordingQuestionId !== null) {
         stopAnyRecording();
       }
@@ -454,6 +470,28 @@ export const ProjectDeliveryV2Page: React.FC = () => {
 
     setStep((prev) => Math.min(5, prev + 1));
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCopyQuestionsForWhatsApp = async () => {
+    const lines = [
+      `Defensa Proyecto ${projectId || 1} — ${currentStudent.nombres} ${currentStudent.apellidos} (${currentStudent.cedula})`,
+      '',
+      'Puntos de defensa general:',
+      '1. Cómo organizaron el inventario de regalos y el índice de sospecha en memoria.',
+      '2. Cómo evitaron que un mismo regalo se entregara dos veces.',
+      '3. Cuál fue la estrategia de reparto justo que diseñó tu equipo.',
+      '',
+      'Preguntas de autoría asignadas:',
+      ...randomQuestions.map((q, i) => `P${i + 1}: ${q.text}`),
+    ].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(lines);
+      setCopiedQuestions(true);
+      window.setTimeout(() => setCopiedQuestions(false), 2500);
+    } catch {
+      // Fallback silencioso si el navegador bloquea clipboard
+    }
   };
 
   const handleBack = () => {
@@ -490,8 +528,10 @@ export const ProjectDeliveryV2Page: React.FC = () => {
     const authorshipQA = randomQuestions.map((q) => ({
       question_id: q.id,
       question: q.text,
-      transcript: questionAnswers[q.id]?.transcript || '',
-      duration_sec: questionAnswers[q.id]?.durationSec || 0,
+      transcript: isAudioBypass
+        ? '[BYPASS AUTORIZADO - Respuesta enviada por WhatsApp]'
+        : questionAnswers[q.id]?.transcript || '',
+      duration_sec: isAudioBypass ? 0 : questionAnswers[q.id]?.durationSec || 0,
     }));
 
     // Ejecutamos la subida real a Supabase en paralelo con la animación de despegue (~2.2s)
@@ -503,8 +543,10 @@ export const ProjectDeliveryV2Page: React.FC = () => {
         pseudoFile,
         codeFile,
         analysisFile,
-        defenseTranscript: hiddenTranscript,
-        defenseDurationSec: elapsedSeconds,
+        defenseTranscript: isAudioBypass
+          ? '[BYPASS AUTORIZADO - Defensa oral enviada por WhatsApp]'
+          : hiddenTranscript,
+        defenseDurationSec: isAudioBypass ? 0 : elapsedSeconds,
         authorshipQA,
       }),
       new Promise((resolve) => window.setTimeout(resolve, 2200)),
@@ -551,10 +593,14 @@ export const ProjectDeliveryV2Page: React.FC = () => {
                 <strong>Archivos:</strong> {pseudoFile?.name}, {codeFile?.name}, {analysisFile?.name}
               </p>
               <p>
-                <strong>Defensa Oral:</strong> Capturada ({formatTime(elapsedSeconds)})
+                <strong>Defensa Oral:</strong>{' '}
+                {isAudioBypass ? 'Autorizada por WhatsApp (Bypass)' : `Capturada (${formatTime(elapsedSeconds)})`}
               </p>
               <p>
-                <strong>Preguntas de Autoría:</strong> {answeredQuestionsCount}/{randomQuestions.length} respondidas por voz
+                <strong>Preguntas de Autoría:</strong>{' '}
+                {isAudioBypass
+                  ? `${randomQuestions.length} asignadas para responder por WhatsApp`
+                  : `${answeredQuestionsCount}/${randomQuestions.length} respondidas por voz`}
               </p>
               {deliveryResult?.mode === 'supabase' ? (
                 <p className="pt-1 text-[#0d6e4c] font-bold">
@@ -566,6 +612,30 @@ export const ProjectDeliveryV2Page: React.FC = () => {
                 </p>
               )}
             </div>
+
+            {isAudioBypass && (
+              <div className="rounded-2xl bg-[#d8fbec] border-2 border-[#141b2d] p-4 text-left text-xs space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-black uppercase text-[#0d6e4c] flex items-center gap-1.5">
+                    <MessageCircle className="w-4 h-4" />
+                    Tus preguntas para WhatsApp
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleCopyQuestionsForWhatsApp}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#ffde00] border-2 border-[#141b2d] text-[#141b2d] text-[11px] font-black uppercase cursor-pointer"
+                  >
+                    {copiedQuestions ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedQuestions ? 'Copiado' : 'Copiar'}
+                  </button>
+                </div>
+                <ol className="list-decimal pl-4 space-y-1 font-semibold text-[#141b2d]">
+                  {randomQuestions.map((q) => (
+                    <li key={q.id}>{q.text}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
 
             <button
               type="button"
@@ -1217,91 +1287,108 @@ export const ProjectDeliveryV2Page: React.FC = () => {
                   </ul>
                 </div>
 
-                <div className="rounded-2xl bg-[#141b2d] border-[3px] border-[#141b2d] shadow-[5px_5px_0px_#78d9b5] p-5 sm:p-6 text-white relative overflow-hidden">
-                  <div className="flex items-center justify-between text-xs futurama-mono mb-6">
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        className={`w-3 h-3 rounded-full ${
-                          isRecording ? 'bg-[#e5383b] animate-ping' : 'bg-slate-600'
-                        }`}
-                      />
-                      <span className={isRecording ? 'text-[#ff6b6b] font-bold' : 'text-slate-400'}>
-                        {isRecording ? 'REC ● CAM-01 // AUDIO + VIDEO' : 'STANDBY // CAM-01'}
+                {isAudioBypass ? (
+                  <div className="rounded-2xl bg-[#d8fbec] border-[3px] border-[#141b2d] shadow-[5px_5px_0px_#141b2d] p-5 sm:p-6 text-[#141b2d] space-y-3">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0f9d58] border-2 border-[#141b2d] text-white text-xs font-black uppercase">
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Bypass Autorizado • Defensa por WhatsApp
                       </span>
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded bg-white/10 text-[#ffde00] font-bold">
-                      {formatTime(elapsedSeconds)}
-                    </span>
+                    </div>
+                    <p className="text-sm font-extrabold">
+                      No necesitas grabar audio en esta pantalla.
+                    </p>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
+                      El profesor habilitó tu entrega sin grabación en el navegador para evitar fallos de micrófono. Lee los 3 puntos de arriba, explica tu proyecto por <strong>nota de voz en WhatsApp</strong> y presiona <strong>Siguiente</strong> para ver las 4 preguntas que también debes responderle por WhatsApp.
+                    </p>
                   </div>
-
-                  <div className="py-6 flex flex-col items-center justify-center text-center">
-                    <div className="flex items-end justify-center gap-1.5 h-16 mb-4">
-                      {micLevel.map((height, i) => (
-                        <motion.div
-                          key={i}
-                          animate={{ height: isRecording ? `${height}%` : '18%' }}
-                          transition={{ duration: 0.14 }}
-                          className={`w-2.5 rounded-full ${
-                            isRecording
-                              ? i % 3 === 0
-                                ? 'bg-[#ffde00]'
-                                : i % 2 === 0
-                                ? 'bg-[#78d9b5]'
-                                : 'bg-[#f15a24]'
-                              : 'bg-slate-600'
+                ) : (
+                  <div className="rounded-2xl bg-[#141b2d] border-[3px] border-[#141b2d] shadow-[5px_5px_0px_#78d9b5] p-5 sm:p-6 text-white relative overflow-hidden">
+                    <div className="flex items-center justify-between text-xs futurama-mono mb-6">
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          className={`w-3 h-3 rounded-full ${
+                            isRecording ? 'bg-[#e5383b] animate-ping' : 'bg-slate-600'
                           }`}
                         />
-                      ))}
+                        <span className={isRecording ? 'text-[#ff6b6b] font-bold' : 'text-slate-400'}>
+                          {isRecording ? 'REC ● CAM-01 // AUDIO + VIDEO' : 'STANDBY // CAM-01'}
+                        </span>
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded bg-white/10 text-[#ffde00] font-bold">
+                        {formatTime(elapsedSeconds)}
+                      </span>
                     </div>
 
-                    <p className="text-sm font-bold text-white">
-                      {isRecording
-                        ? 'Te estamos escuchando... Habla con claridad y sin prisa.'
-                        : elapsedSeconds > 0
-                        ? 'Grabación detenida y sellada correctamente.'
-                        : 'Presiona «Iniciar Grabación» y explica tu proyecto en voz alta.'}
-                    </p>
-                    <p className="text-[11px] text-slate-400 mt-1 futurama-mono">
-                      {hiddenTranscript.trim().length >= MIN_TRANSCRIPT_CHARS
-                        ? '✓ Señal de voz capturada y verificada por la computadora de Planet Express'
-                        : 'Habla al menos 15–30 segundos explicando tu solución'}
-                    </p>
-                  </div>
+                    <div className="py-6 flex flex-col items-center justify-center text-center">
+                      <div className="flex items-end justify-center gap-1.5 h-16 mb-4">
+                        {micLevel.map((height, i) => (
+                          <motion.div
+                            key={i}
+                            animate={{ height: isRecording ? `${height}%` : '18%' }}
+                            transition={{ duration: 0.14 }}
+                            className={`w-2.5 rounded-full ${
+                              isRecording
+                                ? i % 3 === 0
+                                  ? 'bg-[#ffde00]'
+                                  : i % 2 === 0
+                                  ? 'bg-[#78d9b5]'
+                                  : 'bg-[#f15a24]'
+                                : 'bg-slate-600'
+                            }`}
+                          />
+                        ))}
+                      </div>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-                    {!isRecording ? (
-                      <button
-                        type="button"
-                        onClick={() => startVoiceCapture('defense')}
-                        disabled={!speechSupported}
-                        className="futurama-btn inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#e5383b] hover:bg-[#ff4d4f] text-white text-xs sm:text-sm font-black uppercase cursor-pointer disabled:opacity-50"
-                      >
-                        <Mic className="w-4 h-4" />
-                        {elapsedSeconds > 0 ? 'Continuar Grabación' : 'Iniciar Grabación'}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={stopAnyRecording}
-                        className="futurama-btn inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#ffde00] hover:bg-[#ffe84d] text-[#141b2d] text-xs sm:text-sm font-black uppercase cursor-pointer"
-                      >
-                        <Square className="w-4 h-4 fill-[#141b2d]" />
-                        Detener Grabación
-                      </button>
-                    )}
+                      <p className="text-sm font-bold text-white">
+                        {isRecording
+                          ? 'Te estamos escuchando... Habla con claridad y sin prisa.'
+                          : elapsedSeconds > 0
+                          ? 'Grabación detenida y sellada correctamente.'
+                          : 'Presiona «Iniciar Grabación» y explica tu proyecto en voz alta.'}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-1 futurama-mono">
+                        {hiddenTranscript.trim().length >= MIN_TRANSCRIPT_CHARS
+                          ? '✓ Señal de voz capturada y verificada por la computadora de Planet Express'
+                          : 'Habla al menos 15–30 segundos explicando tu solución'}
+                      </p>
+                    </div>
 
-                    {elapsedSeconds > 0 && !isRecording && (
-                      <button
-                        type="button"
-                        onClick={resetDefenseRecording}
-                        className="futurama-btn inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-[#fffdf5] text-[#141b2d] text-xs font-black uppercase cursor-pointer"
-                      >
-                        <RotateCcw className="w-4 h-4" />
-                        Grabar de nuevo
-                      </button>
-                    )}
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                      {!isRecording ? (
+                        <button
+                          type="button"
+                          onClick={() => startVoiceCapture('defense')}
+                          disabled={!speechSupported}
+                          className="futurama-btn inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#e5383b] hover:bg-[#ff4d4f] text-white text-xs sm:text-sm font-black uppercase cursor-pointer disabled:opacity-50"
+                        >
+                          <Mic className="w-4 h-4" />
+                          {elapsedSeconds > 0 ? 'Continuar Grabación' : 'Iniciar Grabación'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={stopAnyRecording}
+                          className="futurama-btn inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#ffde00] hover:bg-[#ffe84d] text-[#141b2d] text-xs sm:text-sm font-black uppercase cursor-pointer"
+                        >
+                          <Square className="w-4 h-4 fill-[#141b2d]" />
+                          Detener Grabación
+                        </button>
+                      )}
+
+                      {elapsedSeconds > 0 && !isRecording && (
+                        <button
+                          type="button"
+                          onClick={resetDefenseRecording}
+                          className="futurama-btn inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-[#fffdf5] text-[#141b2d] text-xs font-black uppercase cursor-pointer"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                          Grabar de nuevo
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </motion.section>
           )}
@@ -1321,15 +1408,41 @@ export const ProjectDeliveryV2Page: React.FC = () => {
                     Paso 4: Verificación Rápida de Autoría
                   </h2>
                   <p className="text-xs font-bold text-white">
-                    Responde con tu voz estas {randomQuestions.length} preguntas aleatorias sobre tu proyecto.
+                    {isAudioBypass
+                      ? `Lee estas ${randomQuestions.length} preguntas aleatorias y respóndelas al profesor por WhatsApp.`
+                      : `Responde con tu voz estas ${randomQuestions.length} preguntas aleatorias sobre tu proyecto.`}
                   </p>
                 </div>
                 <span className="px-3 py-1 rounded-full bg-[#141b2d] text-[#ffde00] text-xs futurama-mono font-bold">
-                  {answeredQuestionsCount} / {randomQuestions.length} respondidas
+                  {isAudioBypass
+                    ? 'MODO WHATSAPP'
+                    : `${answeredQuestionsCount} / ${randomQuestions.length} respondidas`}
                 </span>
               </div>
 
               <div className="p-6 space-y-5">
+                {isAudioBypass && (
+                  <div className="rounded-2xl bg-[#d8fbec] border-[3px] border-[#141b2d] shadow-[4px_4px_0px_#141b2d] p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-1 flex-1 min-w-[220px]">
+                      <p className="font-black uppercase text-xs text-[#0d6e4c] flex items-center gap-1.5">
+                        <MessageCircle className="w-4 h-4" />
+                        Bypass Autorizado — Defensa por WhatsApp
+                      </p>
+                      <p className="text-xs sm:text-sm font-semibold text-[#141b2d] leading-snug">
+                        No grabes audio aquí. Copia o lee estas {randomQuestions.length} preguntas para responderlas por WhatsApp al profesor y presiona <strong>Siguiente</strong> para enviar tu entrega.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyQuestionsForWhatsApp}
+                      className="futurama-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#ffde00] hover:bg-[#ffe84d] text-[#141b2d] text-xs font-black uppercase cursor-pointer shrink-0"
+                    >
+                      {copiedQuestions ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                      {copiedQuestions ? '¡Preguntas copiadas!' : 'Copiar preguntas'}
+                    </button>
+                  </div>
+                )}
+
                 {/* Acotación tranquilizadora con Bender mirando con sospecha */}
                 <div className="flex items-start gap-3.5 sm:gap-4">
                   <motion.div
@@ -1372,7 +1485,9 @@ export const ProjectDeliveryV2Page: React.FC = () => {
                       <div
                         key={question.id}
                         className={`rounded-2xl border-[3px] border-[#141b2d] p-4 sm:p-5 transition-colors ${
-                          isThisRecording
+                          isAudioBypass
+                            ? 'bg-white text-[#141b2d]'
+                            : isThisRecording
                             ? 'bg-[#141b2d] text-white shadow-[5px_5px_0px_#ffde00]'
                             : answered
                             ? 'bg-[#d8fbec] text-[#141b2d]'
@@ -1389,65 +1504,74 @@ export const ProjectDeliveryV2Page: React.FC = () => {
                             </p>
                           </div>
 
-                          {answered && !isThisRecording && (
+                          {isAudioBypass ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0f9d58] border-2 border-[#141b2d] text-white text-[10px] font-black uppercase shrink-0">
-                              <CheckCircle2 className="w-3 h-3" />
-                              Lista
+                              <MessageCircle className="w-3 h-3" />
+                              WhatsApp
                             </span>
+                          ) : (
+                            answered && !isThisRecording && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0f9d58] border-2 border-[#141b2d] text-white text-[10px] font-black uppercase shrink-0">
+                                <CheckCircle2 className="w-3 h-3" />
+                                Lista
+                              </span>
+                            )
                           )}
                         </div>
 
-                        {/* Controles de grabación por pregunta (transcripción oculta) */}
-                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t-2 border-dashed border-current/15">
-                          <div className="flex items-center gap-2.5">
-                            {!isThisRecording ? (
-                              <button
-                                type="button"
-                                onClick={() => startVoiceCapture(question.id)}
-                                disabled={!speechSupported}
-                                className="futurama-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e5383b] hover:bg-[#ff4d4f] text-white text-xs font-black uppercase cursor-pointer disabled:opacity-50"
-                              >
-                                <Mic className="w-3.5 h-3.5" />
-                                {answered ? 'Añadir / Continuar' : 'Responder con voz'}
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={stopAnyRecording}
-                                className="futurama-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#ffde00] hover:bg-[#ffe84d] text-[#141b2d] text-xs font-black uppercase cursor-pointer"
-                              >
-                                <Square className="w-3.5 h-3.5 fill-[#141b2d]" />
-                                Detener ({formatTime(duration)})
-                              </button>
-                            )}
+                        {/* Controles de grabación por pregunta (ocultos en modo bypass) */}
+                        {!isAudioBypass && (
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t-2 border-dashed border-current/15">
+                            <div className="flex items-center gap-2.5">
+                              {!isThisRecording ? (
+                                <button
+                                  type="button"
+                                  onClick={() => startVoiceCapture(question.id)}
+                                  disabled={!speechSupported}
+                                  className="futurama-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e5383b] hover:bg-[#ff4d4f] text-white text-xs font-black uppercase cursor-pointer disabled:opacity-50"
+                                >
+                                  <Mic className="w-3.5 h-3.5" />
+                                  {answered ? 'Añadir / Continuar' : 'Responder con voz'}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={stopAnyRecording}
+                                  className="futurama-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#ffde00] hover:bg-[#ffe84d] text-[#141b2d] text-xs font-black uppercase cursor-pointer"
+                                >
+                                  <Square className="w-3.5 h-3.5 fill-[#141b2d]" />
+                                  Detener ({formatTime(duration)})
+                                </button>
+                              )}
 
-                            {answered && !isThisRecording && (
-                              <button
-                                type="button"
-                                onClick={() => resetQuestionRecording(question.id)}
-                                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border-2 border-[#141b2d] text-[#141b2d] text-xs font-bold hover:bg-[#fff3b0] cursor-pointer"
-                              >
-                                <RotateCcw className="w-3.5 h-3.5" />
-                                Repetir
-                              </button>
-                            )}
-                          </div>
+                              {answered && !isThisRecording && (
+                                <button
+                                  type="button"
+                                  onClick={() => resetQuestionRecording(question.id)}
+                                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border-2 border-[#141b2d] text-[#141b2d] text-xs font-bold hover:bg-[#fff3b0] cursor-pointer"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  Repetir
+                                </button>
+                              )}
+                            </div>
 
-                          <div className="flex items-center gap-2 text-xs futurama-mono font-bold">
-                            {isThisRecording ? (
-                              <span className="inline-flex items-center gap-1.5 text-[#78d9b5]">
-                                <span className="w-2.5 h-2.5 rounded-full bg-[#e5383b] animate-ping" />
-                                Escuchando respuesta...
-                              </span>
-                            ) : answered ? (
-                              <span className="text-[#0d6e4c]">
-                                ✓ Respuesta capturada ({formatTime(duration)})
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">Pendiente de respuesta</span>
-                            )}
+                            <div className="flex items-center gap-2 text-xs futurama-mono font-bold">
+                              {isThisRecording ? (
+                                <span className="inline-flex items-center gap-1.5 text-[#78d9b5]">
+                                  <span className="w-2.5 h-2.5 rounded-full bg-[#e5383b] animate-ping" />
+                                  Escuchando respuesta...
+                                </span>
+                              ) : answered ? (
+                                <span className="text-[#0d6e4c]">
+                                  ✓ Respuesta capturada ({formatTime(duration)})
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">Pendiente de respuesta</span>
+                              )}
+                            </div>
                           </div>
-                        </div>
+                        )}
                       </div>
                     );
                   })}
@@ -1501,11 +1625,11 @@ export const ProjectDeliveryV2Page: React.FC = () => {
                   <div className="rounded-2xl bg-[#f3ebff] border-2 border-[#141b2d] p-4">
                     <p className="font-black uppercase text-[#6d28d9] mb-2">3. Defensa Oral</p>
                     <p className="font-bold text-[#141b2d]">
-                      Duración: {formatTime(elapsedSeconds)}
+                      {isAudioBypass ? 'Modo Bypass (WhatsApp)' : `Duración: ${formatTime(elapsedSeconds)}`}
                     </p>
                     <p className="mt-1 inline-flex items-center gap-1 text-[#0d6e4c] font-extrabold">
                       <ShieldCheck className="w-4 h-4" />
-                      Explicación general capturada
+                      {isAudioBypass ? 'Se enviará por WhatsApp' : 'Explicación general capturada'}
                     </p>
                   </div>
 
@@ -1514,11 +1638,13 @@ export const ProjectDeliveryV2Page: React.FC = () => {
                       4. Preguntas de Autoría
                     </p>
                     <p className="font-bold text-[#141b2d]">
-                      {answeredQuestionsCount} de {randomQuestions.length} preguntas respondidas
+                      {isAudioBypass
+                        ? `${randomQuestions.length} preguntas asignadas`
+                        : `${answeredQuestionsCount} de ${randomQuestions.length} preguntas respondidas`}
                     </p>
                     <p className="mt-1 inline-flex items-center gap-1 text-[#0d6e4c] font-extrabold">
                       <ShieldCheck className="w-4 h-4" />
-                      Respuestas de voz selladas
+                      {isAudioBypass ? 'Se responderán por WhatsApp' : 'Respuestas de voz selladas'}
                     </p>
                   </div>
                 </div>
